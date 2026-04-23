@@ -1,0 +1,17 @@
+services:
+  postgres-ticket-system:
+    build:
+      context: .
+      dockerfile: ticket_system.Dockerfile
+    container_name: postgres-ticket-system
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: ticket_system
+      POSTGRES_USER: ticket_user
+      POSTGRES_PASSWORD: ticket_user
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticket_user -d ticket_system"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

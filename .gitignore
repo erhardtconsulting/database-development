@@ -1,0 +1,7 @@
+_build
+slide-output
+node_modules
+slides/_build
+docs/_build
+.venv
+uv.lock

@@ -1,0 +1,46 @@
+# See docs at: https://mystmd.org/guide/frontmatter
+version: 1
+project:
+  id: 8d3a8f7f-8e25-4c5c-b3c4-43d3d83a5a61
+  title: Database Development
+  bibliography:
+    - references.bib
+  github: https://github.com/erhardtconsulting/database-development/
+  toc:
+    - file: 0_intro.md
+    - title: Wiederholung und Standortbestimmung
+      file: 1_review_orientation/0_intro.md
+      children:
+        - file: 1_review_orientation/1_relational_databases_reactivation.md
+        - file: 1_review_orientation/2_ticket_case_study.md
+        - file: 1_review_orientation/3_diagnostic_task.md
+        - file: 1_review_orientation/4_bridge_to_development.md
+        - file: 1_review_orientation/5_conclusion.md
+    - title: Spring Boot, PostgreSQL und Datenbankzugriff
+      file: 2_spring_boot_postgresql/0_intro.md
+    - title: Hibernate/JPA Grundlagen
+      file: 3_jpa_basics/0_intro.md
+    - title: Transaktionen und Datenkonsistenz in Anwendungen
+      file: 4_transactions_applications/0_intro.md
+    - title: Schema Design für Softwareprojekte
+      file: 5_schema_design/0_intro.md
+    - title: Flyway und Schema Evolution
+      file: 6_flyway_schema_evolution/0_intro.md
+    - title: Query Design
+      file: 7_query_design/0_intro.md
+    - title: Performance und typische ORM-Probleme
+      file: 8_performance_orm/0_intro.md
+    - title: Projektarbeit und Prüfungsvorbereitung
+      file: 9_project_exam_prep/0_intro.md
+  license: CC-BY-SA-4.0
+  open_access: true
+site:
+  template: book-theme
+  nav:
+    - title: Präsentationen
+      url: https://database-development.erhardt.consulting/extras/#/slides
+    - title: Übungsaufgaben
+      url: https://database-development.erhardt.consulting/extras/#/exercises
+  options:
+    logo_text: Database Development
+    hide_outline: true

@@ -1,0 +1,27 @@
+{
+  "name": "database-development",
+  "version": "0.0.0",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "docs:build": "cd docs && jupyter book build --site",
+    "slides:serve": "PORT=5002 marp -s -w ./slides",
+    "slides:pdf": "node node_modules/@marp-team/marp-cli/marp-cli.js -I slides -o slides/_build --pdf --allow-local-files"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/erhardtconsulting/database-development.git"
+  },
+  "author": "Simon Erhardt",
+  "license": "CC-BY-SA-4.0",
+  "bugs": {
+    "url": "https://github.com/erhardtconsulting/database-development/issues"
+  },
+  "homepage": "https://github.com/erhardtconsulting/database-development#readme",
+  "description": "Teaching materials for Database Development",
+  "dependencies": {
+    "@marp-team/marp-cli": "^4.1.2"
+  }
+}
