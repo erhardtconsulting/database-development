@@ -75,6 +75,8 @@ Verbindungsdaten:
 - Benutzer: `ticket_user`
 - Passwort: `ticket_user`
 
+Das Container-Image wird über GitHub Actions als `ghcr.io/erhardtconsulting/database-development:ticket-system-17.9` gebaut.
+
 ## Lizenz
 
 Dieses Werk steht unter der Creative Commons Attribution-ShareAlike 4.0 International License (CC-BY-SA 4.0).
