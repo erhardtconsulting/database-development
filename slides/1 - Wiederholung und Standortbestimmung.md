@@ -223,7 +223,7 @@ public TicketDto createTicket(CreateTicketRequest request) {
 
 - Annotation ist Technik
 - Transaktionsgrenze ist fachliche Entscheidung
-- Service-Layer wird ab Block 2 wichtig
+- Service-Layer wird im dritten Teil von Block 2 ausführlich wichtig
 
 ---
 # ORM vs. direktes SQL
@@ -250,18 +250,18 @@ public TicketDto createTicket(CreateTicketRequest request) {
 - Das Ticket-System ist unsere gemeinsame Sprache
 - Datenbankentscheidungen tauchen später im Code wieder auf
 - Gute Entwickler begründen Schema, Query und Transaktion
-- Ab Block 2 wird daraus eine Spring-Boot-Anwendung
+- Ab Block 2 wird daraus ein JPA/Hibernate-Setup im Spring-Boot-Projekt
 
 ---
 # Nächster Block
 
-## Spring Boot, PostgreSQL und Datenbankzugriff
+## Hibernate/JPA Grundlagen
 
-- Projektstruktur
-- Konfiguration
-- Controller, Service, Repository
-- Datenfluss vom HTTP Request zur Datenbank
-- sichere Parameter und Verantwortlichkeiten
+- `pom.xml` und `application.yml`
+- Entity Mapping
+- Repository-Grundidee
+- Flyway und Hibernate trennen
+- Entity, DTO und Mapper unterscheiden
 
 <!--
 Abschlussfrage: Welche Entscheidung aus der Diagnoseaufgabe würdest du später im Code sichtbar machen?

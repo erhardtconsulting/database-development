@@ -10,4 +10,4 @@ Die wichtigsten Punkte:
 - Transaktionen sichern fachliche Abläufe, nicht nur technische Statements.
 - Die Ticket-Fallstudie verbindet die kommenden Themen miteinander.
 
-Im nächsten Block schaust du dir an, wie ein Spring-Boot-Backend mit PostgreSQL verbunden wird und wie Controller, Service, Repository und Datenbank zusammenspielen.
+Im nächsten Block folgt der rote Faden von der Entwicklungsfrage zur Architektur: Warum ORM, warum JPA/Hibernate im Java-Umfeld, warum Flyway-Migrationen und wie `db-2-app` mit Controller, Service, Repository, Entity, Mapper und PostgreSQL zusammenspielt.

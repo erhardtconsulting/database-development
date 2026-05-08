@@ -37,19 +37,32 @@ Diese Fallstudie ist klein genug, damit du sie im Unterricht überblicken kannst
 
 ## Aufbau des Moduls
 
-Das Modul umfasst neun Blöcke zu je drei Lektionen:
+Nach der Standortbestimmung folgt ein zusammenhängender zweiter Block. Er besteht aus drei Kapiteln, die bewusst aufeinander aufbauen: Zuerst klären wir, warum ein ORM in der Entwicklung eingesetzt wird und warum im Java-/Spring-Umfeld JPA mit Hibernate naheliegt. Danach stabilisieren wir das Datenbankschema mit Flyway-Migrationen. Zum Schluss lesen wir die High-Level-Architektur des Starterprojekts `db-2-app` und verfolgen, wie Spring Boot, JPA/Hibernate, Flyway und PostgreSQL im Request-Ablauf zusammenspielen.
+
+Der rote Faden nach der Wiederholung lautet:
+
+> Warum ORM? → Warum JPA/Hibernate im Java-Umfeld? → Wie entsteht das passende Schema kontrolliert mit Flyway? → Wie greifen die Spring-Boot-Schichten darauf zu?
+
+Block 2 erfüllt damit diese Lernziele:
+
+- Du kannst erklären, warum man ein ORM in der Anwendungsentwicklung einsetzt und wo seine Grenzen liegen.
+- Du kannst begründen, warum JPA mit Hibernate im Java- und Spring-Boot-Umfeld verwendet wird.
+- Du verstehst, wie JPA/Hibernate in Spring Boot über Dependencies, `application.yml`, Entity Mapping und Repository eingerichtet wird.
+- Du kannst erklären, warum Flyway-Migrationen verwendet werden und warum gelaufene Migrationen nicht nachträglich geändert werden.
+- Du verstehst die High-Level-Architektur von `db-2-app`: Controller, Service, Repository, Entity, Mapper, Flyway, Hibernate und PostgreSQL.
+
+Das Modul umfasst acht Themenbereiche zu je drei Lektionen:
 
 | Block | Thema | Schwerpunkt |
 | --- | --- | --- |
 | 1 | Wiederholung und Standortbestimmung | Relevantes Vorwissen aus **Relational Databases** aktivieren |
-| 2 | Spring Boot, PostgreSQL und Datenbankzugriff | Projektstruktur, Konfiguration, Repository- und Service-Layer |
-| 3 | Hibernate/JPA Grundlagen | Entities, Beziehungen, Repositories, CRUD |
-| 4 | Transaktionen und Datenkonsistenz | `@Transactional`, Rollback, Invarianten |
-| 5 | Schema Design für Softwareprojekte | Constraints, IDs, Statusmodellierung, DTO-Abgrenzung |
-| 6 | Flyway und Schema Evolution | Migrationen, Datenmigrationen, sichere Änderungsschritte |
+| 2.1 | Hibernate/JPA Grundlagen | ORM-Grundidee, JPA/Hibernate in Spring Boot einrichten, Entity Mapping, Repositories |
+| 2.2 | Flyway und Schema Evolution | Migrationen, Datenmigrationen, sichere Änderungsschritte |
+| 2.3 | Spring Boot, PostgreSQL und Datenbankzugriff | Projektstruktur, Request-Ablauf, Repository- und Service-Layer |
+| 5 | Transaktionen und Datenkonsistenz | `@Transactional`, Rollback, Invarianten |
+| 6 | Schema Design für Softwareprojekte | Constraints, IDs, Statusmodellierung, DTO-Abgrenzung |
 | 7 | Query Design | Repository Methods, JPQL, native SQL und Reporting |
 | 8 | Performance und ORM-Probleme | N+1, Lazy/Eager Loading, Pagination, `EXPLAIN`, Indexe |
-| 9 | Projektarbeit und Prüfungsvorbereitung | Review, Konsolidierung, Prüfungstraining |
 
 ## Arbeitsweise
 

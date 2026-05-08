@@ -16,22 +16,20 @@ project:
         - file: 1_review_orientation/3_diagnostic_task.md
         - file: 1_review_orientation/4_bridge_to_development.md
         - file: 1_review_orientation/5_conclusion.md
-    - title: Spring Boot, PostgreSQL und Datenbankzugriff
-      file: 2_spring_boot_postgresql/0_intro.md
     - title: Hibernate/JPA Grundlagen
-      file: 3_jpa_basics/0_intro.md
-    - title: Transaktionen und Datenkonsistenz in Anwendungen
-      file: 4_transactions_applications/0_intro.md
-    - title: Schema Design für Softwareprojekte
-      file: 5_schema_design/0_intro.md
+      file: 2_jpa_basics/0_intro.md
     - title: Flyway und Schema Evolution
-      file: 6_flyway_schema_evolution/0_intro.md
+      file: 3_flyway_schema_evolution/0_intro.md
+    - title: Spring Boot, PostgreSQL und Datenbankzugriff
+      file: 4_spring_boot_postgresql/0_intro.md
+    - title: Transaktionen und Datenkonsistenz in Anwendungen
+      file: 5_transactions_applications/0_intro.md
+    - title: Schema Design für Softwareprojekte
+      file: 6_schema_design/0_intro.md
     - title: Query Design
       file: 7_query_design/0_intro.md
     - title: Performance und typische ORM-Probleme
       file: 8_performance_orm/0_intro.md
-    - title: Projektarbeit und Prüfungsvorbereitung
-      file: 9_project_exam_prep/0_intro.md
   license: CC-BY-SA-4.0
   open_access: true
 site:
