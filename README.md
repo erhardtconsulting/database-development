@@ -10,6 +10,24 @@ Der Kurs zeigt, wie relationale Datenbanken in professioneller Softwareentwicklu
 
 Die konkrete Unterrichtstechnologie ist Spring Boot. Die behandelten Prinzipien bleiben aber bewusst übertragbar: Datenmodellierung, ORM, Migrationen, Transaktionen, Query Design, Performance und Tests.
 
+## Starterprojekt
+
+Ab Block 2 wird ein kleines Spring-Boot-4-Starterprojekt verwendet:
+
+```text
+../db-2-app
+```
+
+Das Projekt ist als eigenes Repository beziehungsweise Submodule neben `db-2` eingebunden. Nach der Wiederholung trägt es den ganzen zweiten Block: Die Studierenden klären zuerst, warum ein ORM in der Entwicklung hilft und warum JPA/Hibernate im Java-/Spring-Umfeld verwendet wird. Danach prüfen sie die Spring-Boot-Einrichtung über `pom.xml`, `application.yml`, Entity Mapping und Repositories. Im nächsten Schritt wird Flyway als Migrationswerkzeug im selben Projekt vertieft. Zum Abschluss lesen sie die High-Level-Architektur von `db-2-app` mit Controller, Service, Repository, Mapper, Entity und PostgreSQL.
+
+Der rote Faden von Block 2 lautet:
+
+```text
+Warum ORM? -> Warum JPA/Hibernate? -> Warum Flyway-Migrationen? -> Wie arbeitet db-2-app?
+```
+
+Das Starterprojekt bleibt dabei bewusst unvollständig. Die Studierenden müssen zentrale Datenbanklogik wie Pflichtfelder, Constraints und Repository-Entscheide selbst entwickeln und begründen. Bereits gelaufene Flyway-Migrationen werden nicht nachträglich angepasst; Verbesserungen entstehen als neue Migrationen.
+
 ## Leitfallstudie
 
 Alle Materialien arbeiten mit einem **Ticket-System für internen Support**. Die Fallstudie ist klein genug für Unterrichtslektionen und reich genug für typische Datenbankentwicklungsfragen:

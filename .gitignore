@@ -5,3 +5,4 @@ slides/_build
 docs/_build
 .venv
 uv.lock
+.DS_Store
