@@ -28,6 +28,8 @@ Warum ORM? -> Warum JPA/Hibernate? -> Warum Flyway-Migrationen? -> Wie arbeitet 
 
 Das Starterprojekt bleibt dabei bewusst unvollständig. Die Studierenden müssen zentrale Datenbanklogik wie Pflichtfelder, Constraints und Repository-Entscheide selbst entwickeln und begründen. Bereits gelaufene Flyway-Migrationen werden nicht nachträglich angepasst; Verbesserungen entstehen als neue Migrationen.
 
+Ab Block 3 ergänzt `db-2-app` ein Checkpoint-System für Quereinstieg, Nacharbeit und Lösungseinsicht. Der normale Unterricht startet weiterhin beim Starter. Bei Bedarf erzeugt `./course-state create block-3-start ...` eine separate Arbeitskopie mit dem passenden Einstiegspunkt; `block-3-complete` enthält die sichtbare Lösung mit Transaktionsworkflow, Events und Optimistic Locking.
+
 ## Leitfallstudie
 
 Alle Materialien arbeiten mit einem **Ticket-System für internen Support**. Die Fallstudie ist klein genug für Unterrichtslektionen und reich genug für typische Datenbankentwicklungsfragen:
