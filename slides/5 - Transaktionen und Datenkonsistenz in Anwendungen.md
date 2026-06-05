@@ -302,21 +302,3 @@ Analysiere den Ticket-Workflow:
 3. Rollback-Fall erklären
 4. Statuswechsel reviewen
 5. externen Seiteneffekt abgrenzen
-
----
-# Merksatz
-
-Eine Transaktion schützt keinen zufälligen Methodenblock.
-
-Sie schützt einen fachlichen Zusammenhang.
-
----
-# Ausblick
-
-Block 4 fragt:
-
-> Welche Regeln schützen wir dauerhaft im Schema?
-
-Transaktionen schützen Abläufe.
-
-Schema Design schützt gültige Zustände.

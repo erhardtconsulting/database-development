@@ -94,16 +94,6 @@ db-2-app
 - Anwendungscode: Controller, Service, Repository, Entity, DTO, Mapper
 
 ---
-# Code-Konventionen
-
-- keine Java Records in diesem Kursprojekt
-- `@Value` für unveränderliche Antwort-DTOs und Value-Objekte
-- `@Data` für JPA Entities, Request-DTOs und mutable Framework-Modelle
-- Java 24 als Compile-Basis
-- Streams dort nutzen, wo sie Lesbarkeit verbessern
-- zentrale Datenbankregeln nicht nur in Java validieren
-
----
 # Architekturüberblick
 
 ```text
@@ -369,12 +359,3 @@ Warum das riskant ist:
 - fehlende Datenbankregeln erkennen
 - eine neue Migration begründet entwerfen
 
----
-# Ausblick auf Block 5
-
-## Transaktionen und Datenkonsistenz
-
-- `@Transactional` gezielt einsetzen
-- Commit und Rollback fachlich begründen
-- Invarianten über mehrere Schreiboperationen schützen
-- Fehlerfälle sichtbar testen
