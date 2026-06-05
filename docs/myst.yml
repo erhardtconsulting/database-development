@@ -30,6 +30,8 @@ project:
       file: 7_query_design/0_intro.md
     - title: Performance und typische ORM-Probleme
       file: 8_performance_orm/0_intro.md
+    - title: Checkpoints
+      file: checkpoints.md
   license: CC-BY-SA-4.0
   open_access: true
 site:
@@ -39,6 +41,8 @@ site:
       url: https://database-development.erhardt.consulting/extras/#/slides
     - title: Übungsaufgaben
       url: https://database-development.erhardt.consulting/extras/#/exercises
+    - title: Checkpoints
+      url: /checkpoints
   options:
     logo_text: Database Development
     hide_outline: true

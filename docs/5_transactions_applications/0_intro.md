@@ -4,15 +4,7 @@ Ein Ticket wird in einer Anwendung selten als einzelne Tabellenzeile behandelt. 
 
 Genau an dieser Stelle werden Transaktionen im Anwendungscode wichtig. Eine Transaktion beantwortet nicht nur die Frage, ob PostgreSQL `COMMIT` oder `ROLLBACK` ausführt. Sie beantwortet vor allem die fachliche Frage: Welche Änderungen gehören so eng zusammen, dass sie nur gemeinsam dauerhaft gespeichert werden dürfen?
 
-In Block 2 hast du `db-2-app` als Starterprojekt kennengelernt. Die Anwendung konnte Tickets lesen und erstellen. Für Block 3 bleibt der normale Lernpfad gleich: Du startest beim Starter und entwickelst weiter. Falls du mitten im Modul einsteigst oder eine Lösung anschauen musst, kannst du einen Checkpoint erzeugen:
-
-```bash
-cd db-2-app
-./course-state create block-3-start ../work/db-2-app-block-3
-./course-state create block-3-complete ../work/db-2-app-block-3-loesung
-```
-
-Der Checkpoint ist eine normale Arbeitskopie. Er ersetzt nicht den Unterrichtsweg, sondern macht definierte Zustände reproduzierbar.
+In Block 2 hast du `db-2-app` als Starterprojekt kennengelernt. Die Anwendung konnte Tickets lesen und erstellen. Für Block 3 bleibt der normale Lernpfad gleich: Du startest beim Starter und entwickelst weiter. Falls du mitten im Modul einsteigst, nutzt du den Checkpoint `block-3-start`. Das Checkpoint-System wird im separaten Abschnitt **Checkpoints** erklärt.
 
 :::{important} Lernziele
 Nach diesem Block kannst du:
@@ -28,7 +20,7 @@ Nach diesem Block kannst du:
 
 ## Warum Transaktionen in der Anwendung?
 
-PostgreSQL kennt Transaktionen seit DB-1: Änderungen werden entweder dauerhaft gemacht oder verworfen. In DB-2 interessiert uns, wo diese Entscheidung im Anwendungscode liegt.
+Transaktionen kennst du seit DB-1: Änderungen werden entweder dauerhaft gemacht oder verworfen. In DB-2 interessiert uns, wo diese Entscheidung im Anwendungscode liegt.
 
 Betrachte einen einfachen Ticket-Workflow:
 
@@ -217,41 +209,6 @@ sequenceDiagram
 ```
 
 Optimistic Locking verhindert nicht, dass zwei Personen gleichzeitig arbeiten. Es verhindert, dass eine Anwendung unbemerkt auf veraltetem Stand speichert. Die fachliche Reaktion bleibt Aufgabe der Anwendung: neu laden, Konflikt melden oder Benutzerin entscheiden lassen.
-
-## Checkpoint-System für diesen Block
-
-Das Checkpoint-System ist bewusst nicht Git-basiert. Es verwendet normale Dateien in Overlays:
-
-```text
-db-2-app/course/
-├── states.yml
-└── overlays/
-    ├── block-2-complete/
-    └── block-3-complete/
-```
-
-Die Zustände bauen aufeinander auf:
-
-| Zustand | Verwendung |
-| --- | --- |
-| `block-2-start` | Normaler Starter für Block 2 |
-| `block-2-complete` | Lösung der V2-Migration |
-| `block-3-start` | Einstieg in Block 3 |
-| `block-3-complete` | Lösung mit Transaktionsworkflow |
-
-Für den normalen Unterricht beginnst du im Starter. Für Quereinstieg oder Lösungseinsicht erzeugst du eine Kopie:
-
-```bash
-./course-state create block-3-start ../work/db-2-app-block-3
-```
-
-Dozierende können alle definierten Zustände prüfen:
-
-```bash
-./course-state validate --skip-slow
-```
-
-Ohne `--skip-slow` werden auch Testcontainers-Tests ausgeführt, sofern Docker oder Podman verfügbar ist.
 
 ## Review-Fragen für Block 3
 
