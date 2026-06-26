@@ -54,6 +54,8 @@ Ohne `--skip-slow` werden auch langsamere Testcontainers-Tests ausgeführt, sofe
 | `block-2-complete` | Lösung der V2-Migration für Ticket-Regeln |
 | `block-3-start` | Einstieg in Block 3 auf Basis des abgeschlossenen Block 2 |
 | `block-3-complete` | Lösung mit Transaktionsworkflow, Kommentaren, Events und Versionierung |
+| `block-4-start` | Einstieg in Block 4 auf Basis des abgeschlossenen Block 3 |
+| `block-4-complete` | Lösung mit fachlicher Referenz, Priorität, Audit-Feld und Soft-Delete-Markierung |
 
 Die Liste wird erweitert, sobald weitere Blöcke vollständige App-Zustände brauchen.
 
@@ -69,6 +71,13 @@ Wenn du die Lösung zu Block 3 anschauen möchtest, erzeugst du eine separate L�
 
 ```bash
 ./course-state create block-3-complete ../work/db-2-app-block-3-loesung
+```
+
+Für Block 4 funktioniert dasselbe Muster:
+
+```bash
+./course-state create block-4-start ../work/db-2-app-block-4
+./course-state create block-4-complete ../work/db-2-app-block-4-loesung
 ```
 
 Die Zielordner sind Beispiele. Entscheidend ist, dass der Zielordner ausserhalb von `db-2-app` liegt. Dadurch bleibt der Starter unverändert.
