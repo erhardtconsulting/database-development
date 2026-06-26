@@ -44,5 +44,6 @@ site:
     - title: Checkpoints
       url: /checkpoints
   options:
+    favicon: favicon.ico
     logo_text: Database Development
     hide_outline: true
