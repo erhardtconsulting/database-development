@@ -26,10 +26,6 @@ project:
       file: 5_transactions_applications/0_intro.md
     - title: Schema Design für Softwareprojekte
       file: 6_schema_design/0_intro.md
-    - title: Query Design
-      file: 7_query_design/0_intro.md
-    - title: Performance und typische ORM-Probleme
-      file: 8_performance_orm/0_intro.md
     - title: Checkpoints
       file: checkpoints.md
   license: CC-BY-SA-4.0

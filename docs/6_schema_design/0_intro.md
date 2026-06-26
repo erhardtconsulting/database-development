@@ -4,7 +4,7 @@ Nach Block 3 kann das Ticket-System fachliche Abläufe mit Transaktionen schütz
 
 Genau darum geht es in diesem Block. Ein Datenbankschema ist nicht nur eine technische Ablageform. Es ist ein Teil des Softwaredesigns: Es entscheidet, welche Pflichtfelder existieren, welche Werte erlaubt sind, welche Beziehungen gültig bleiben und welche Regeln auch dann gelten, wenn Daten nicht über den normalen Service geschrieben werden.
 
-Für Block 4 startest du im abgeschlossenen Block-3-Zustand. Falls du mitten einsteigst, kannst du den Checkpoint `block-4-start` verwenden. Die Lösung mit den Schema-Design-Erweiterungen liegt im Checkpoint `block-4-complete`.
+Für Block 4 arbeitest du normalerweise auf dem Stand weiter, den du nach Block 3 erreicht hast. Falls du mitten im Modul einsteigst, nutzt du den Checkpoint `block-4-start`. Das Checkpoint-System und die Lösungskopien werden im separaten Abschnitt **Checkpoints** erklärt.
 
 :::{important} Lernziele
 Nach diesem Block kannst du:
@@ -229,30 +229,6 @@ Wenn du ein Schema in einem Softwareprojekt reviewst, helfen diese Fragen:
 - Welche Spalte ist intern und gehört nicht automatisch in die API?
 - Welche Queries müssen wegen Soft Deletes besonders sorgfältig formuliert werden?
 - Welche Migration ist für bestehende Daten sicher?
-
-## Block-4-Checkpoint lesen
-
-Für den Einstieg in Block 4:
-
-```bash
-cd db-2-app
-./course-state create block-4-start ../work/db-2-app-block-4
-```
-
-Für die Lösung:
-
-```bash
-./course-state create block-4-complete ../work/db-2-app-block-4-loesung
-```
-
-Im Lösungsstand sind besonders diese Dateien relevant:
-
-- `src/main/resources/db/migration/V4__improve_ticket_schema_design.sql`
-- `src/main/java/ch/hftm/db2/ticketsystem/ticket/TicketEntity.java`
-- `src/main/java/ch/hftm/db2/ticketsystem/ticket/CreateTicketRequest.java`
-- `src/main/java/ch/hftm/db2/ticketsystem/ticket/TicketResponse.java`
-- `src/main/java/ch/hftm/db2/ticketsystem/ticket/TicketService.java`
-- `src/test/java/ch/hftm/db2/ticketsystem/ticket/TicketSchemaDesignTestcontainersIntegrationTest.java`
 
 ## Ausblick
 
