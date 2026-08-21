@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-labelledby="title description">
+  <title id="title">Von der API-Anforderung zur passenden Query-Form</title>
+  <desc id="description">Ein Ablaufdiagramm mit API-Anforderung, Entscheidungsfrage, drei Query-Formen und einer gezielten API-Antwort.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333333"/>
+    </marker>
+    <style>
+      .box { stroke-width: 3; }
+      .label { fill: #17212b; font-family: Arial, Helvetica, sans-serif; font-size: 24px; font-weight: 700; text-anchor: middle; }
+      .detail { fill: #17212b; font-family: Arial, Helvetica, sans-serif; font-size: 18px; text-anchor: middle; }
+      .arrow { fill: none; stroke: #333333; stroke-width: 3; marker-end: url(#arrow); }
+    </style>
+  </defs>
+
+  <rect class="box" x="465" y="15" width="270" height="62" rx="10" fill="#f7f7f7" stroke="#333333"/>
+  <text class="label" x="600" y="54">API-Anforderung</text>
+
+  <path class="arrow" d="M600 78 L600 118"/>
+
+  <rect class="box" x="440" y="125" width="320" height="66" rx="33" fill="#fff0f4" stroke="#e91d50"/>
+  <text class="label" x="600" y="166">Kleinste klare Form?</text>
+
+  <path class="arrow" d="M510 191 L185 254"/>
+  <path class="arrow" d="M600 192 L600 254"/>
+  <path class="arrow" d="M690 191 L1015 254"/>
+
+  <rect class="box" x="45" y="265" width="280" height="84" rx="10" fill="#f7f7f7" stroke="#333333"/>
+  <text class="label" x="185" y="299">Repository Method</text>
+  <text class="detail" x="185" y="327">einfacher Filter</text>
+
+  <rect class="box" x="460" y="265" width="280" height="84" rx="10" fill="#f7f7f7" stroke="#333333"/>
+  <text class="label" x="600" y="299">JPQL mit DTO</text>
+  <text class="detail" x="600" y="327">fachliche Liste</text>
+
+  <rect class="box" x="875" y="265" width="280" height="84" rx="10" fill="#f7f7f7" stroke="#333333"/>
+  <text class="label" x="1015" y="299">native SQL</text>
+  <text class="detail" x="1015" y="327">Report und Aggregation</text>
+
+  <path class="arrow" d="M185 350 L490 409"/>
+  <path class="arrow" d="M600 350 L600 409"/>
+  <path class="arrow" d="M1015 350 L710 409"/>
+
+  <rect class="box" x="440" y="420" width="320" height="62" rx="10" fill="#fff0f4" stroke="#e91d50"/>
+  <text class="label" x="600" y="459">gezielte API-Antwort</text>
+</svg>

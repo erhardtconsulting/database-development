@@ -122,19 +122,24 @@ section footer::before {
 section.lead {
     margin: 0;
     padding: 0;
-    background-image: url("img/hftm-bg.png");
+    background-image: url("img/hftm-informatik-template-bg.png");
     background-size: cover;
     background-position: center;
 }
 
 section.lead .header-box::before {
-    position: absolute;
-    top: 420px;
-    right: 22px;
-    height: 100px;
-    width: 100px;
+  position: absolute;
+  /* Exakt aus der 16:9-HFTM-Vorlage skaliert (1820.5 × 1024 → 1280 × 720). */
+  top: 467px;
+  right: 40px;
+  height: 84px;
+  width: 77px;
     z-index: 100;
-    content: url("img/hftm-logo.svg");
+    content: "";
+    background-image: url("img/hftm-informatik-logo.png");
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
 }
 
 section.lead footer {
@@ -168,5 +173,252 @@ section.lead .header-box .date-author {
     margin: 0;
     padding-top: 70px;
     font-size: 16px;
+    font-weight: bold;
+}
+
+/* Query Design: visual language for the complete teaching block */
+section.query-design:not(.lead) {
+    padding: 32px 55px;
+    background-image:
+        linear-gradient(rgba(247, 247, 247, 0.93), rgba(247, 247, 247, 0.93)),
+        url("img/hftm-informatik-template-bg.png");
+    background-position: center;
+    background-size: cover;
+}
+
+section.query-design:not(.lead)::before {
+    position: absolute;
+    top: 32px;
+    right: 52px;
+    content: "STUDIENGANG INFORMATIK · BLOCK 5";
+    color: #e91d50;
+    font-size: 0.42em;
+    font-weight: bold;
+    letter-spacing: 0.12em;
+}
+
+section.query-design:not(.lead) h1 {
+    color: #171717;
+    border-bottom: 3px solid #e91d50;
+    margin-bottom: 24px;
+    padding-bottom: 10px;
+}
+
+section.query-design:not(.lead) ul li::marker,
+section.query-design:not(.lead) ol li::marker {
+    color: #e91d50;
+    font-weight: bold;
+}
+
+section.query-design:not(.lead) blockquote {
+    margin: 0.4em 0 0.75em;
+    padding: 0.5em 0.8em;
+    border-left: 7px solid #e91d50;
+    border-radius: 0 0.35em 0.35em 0;
+    background: #fff0f4;
+    color: #17212b;
+    font-size: 1.05em;
+    font-weight: bold;
+}
+
+section.query-design:not(.lead) pre {
+    margin: 0.5em 0 0.7em;
+    padding: 0.75em 0.9em;
+    border: 0;
+    border-left: 8px solid #e91d50;
+    border-radius: 0.35em;
+    background: #102a43;
+    box-shadow: 0 7px 18px rgba(30, 30, 30, 0.16);
+    color: #edf6ff;
+}
+
+section.query-design:not(.lead) pre code {
+    color: #edf6ff;
+    font-size: 0.76em;
+}
+
+section.query-design:not(.lead) pre.syntax-code {
+    line-height: 1.45;
+}
+
+section.query-design:not(.lead) .code-keyword {
+    color: #8ed1fc;
+    font-weight: bold;
+}
+
+section.query-design:not(.lead) .code-type {
+    color: #ffd08a;
+}
+
+section.query-design:not(.lead) .code-method {
+    color: #b8e986;
+}
+
+section.query-design:not(.lead) .code-string {
+    color: #ffb4c7;
+}
+
+section.query-design:not(.lead) .code-annotation {
+    color: #d4a4ff;
+}
+
+section.query-design:not(.lead) pre .hljs-keyword,
+section.query-design:not(.lead) pre .hljs-selector-tag,
+section.query-design:not(.lead) pre .hljs-title.function {
+    color: #8ed1fc;
+}
+
+section.query-design:not(.lead) pre .hljs-string,
+section.query-design:not(.lead) pre .hljs-attr,
+section.query-design:not(.lead) pre .hljs-number {
+    color: #b8e986;
+}
+
+section.query-design:not(.lead) pre .hljs-type,
+section.query-design:not(.lead) pre .hljs-title.class_ {
+    color: #ffd08a;
+}
+
+section.query-design:not(.lead) table {
+    overflow: hidden;
+    border: 1px solid #d6d6d6;
+    border-collapse: separate;
+    border-radius: 0.35em;
+    border-spacing: 0;
+    box-shadow: 0 5px 14px rgba(30, 30, 30, 0.09);
+}
+
+section.query-design:not(.lead) table thead th,
+section.query-design:not(.lead) table thead td {
+    background: #e91d50;
+    color: #fff;
+    font-weight: bold;
+}
+
+section.query-design:not(.lead) table tr:nth-child(even) td {
+    background: #f1f1f1;
+}
+
+section.query-design:not(.lead) table td {
+    padding: 0.45em 0.55em;
+}
+
+section.query-design .query-comparison {
+    margin-top: 0.35em;
+}
+
+section.query-design .join-comparison {
+    margin-top: 1.15em;
+}
+
+section.query-design .query-comparison table,
+section.query-design .join-comparison table {
+    margin: 0;
+}
+
+section.query-design .query-principle {
+    margin-top: 1.55em;
+    padding: 0.75em 0.95em;
+    border-left: 7px solid #e91d50;
+    border-radius: 0 0.35em 0.35em 0;
+    background: #fff0f4;
+    color: #171717;
+    font-size: 1.08em;
+    font-weight: bold;
+}
+
+section.query-design .query-principle p,
+section.query-design .aggregation-question p {
+    margin: 0;
+}
+
+section.query-design .aggregation-question {
+    margin-top: 1.45em;
+}
+
+section.query-design .aggregation-question > p {
+    color: #171717;
+    font-size: 1.08em;
+    font-weight: bold;
+}
+
+section.query-design .aggregation-question blockquote {
+    margin-top: 0.55em;
+}
+
+section.query-design .report-needs {
+    margin-top: 1.15em;
+}
+
+section.query-design .report-needs p {
+    margin-bottom: 0.45em;
+}
+
+section.query-design .report-needs ul {
+    margin: 0;
+    padding-top: 0;
+}
+
+section.query-design .report-conclusion {
+    /* Gleicher visueller Abstand wie zwischen «Braucht:» und der Liste. */
+    margin-top: 0.1em;
+}
+
+section.query-design .decision-note {
+    margin-top: 1.35em;
+    padding: 0.55em 0.85em;
+    border-left: 7px solid #e91d50;
+    border-radius: 0 0.35em 0.35em 0;
+    background: #fff0f4;
+    color: #171717;
+    font-weight: bold;
+}
+
+section.query-design .decision-note p {
+    margin: 0;
+}
+
+section.query-design .scenario {
+    margin: 0.2em 0 0.55em;
+    padding: 0.55em 0.8em;
+    border-radius: 0.35em;
+    border-left: 7px solid #e91d50;
+    background: #fff0f4;
+    color: #171717;
+    font-size: 1.12em;
+    font-weight: bold;
+}
+
+section.query-design .scenario p,
+section.query-design .query-question p,
+section.query-design .takeaway p {
+    margin: 0;
+}
+
+section.query-design .query-question {
+    margin-top: 1.25em;
+    padding: 0.65em 0.9em;
+    border: 2px solid #e91d50;
+    border-radius: 0.35em;
+    background: #fff;
+    box-shadow: 0 5px 14px rgba(233, 29, 80, 0.12);
+}
+
+section.query-design .question-label {
+    margin-bottom: 0.25em;
+    color: #e91d50;
+    font-size: 0.62em;
+    font-weight: bold;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+section.query-design .takeaway {
+    margin-top: 0.8em;
+    padding: 0.55em 0.85em;
+    border-left: 7px solid #e91d50;
+    border-radius: 0 0.35em 0.35em 0;
+    background: #fff0f4;
+    color: #171717;
     font-weight: bold;
 }
