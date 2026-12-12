@@ -1,0 +1,74 @@
+name: Validate Container Image
+
+on:
+  workflow_call:
+    inputs:
+      context:
+        required: true
+        type: string
+      dockerfile:
+        default: Dockerfile
+        type: string
+      image:
+        default: database-development
+        type: string
+      tag:
+        required: true
+        type: string
+      architectures:
+        description: "List of architectures as JSON-array"
+        type: string
+        default: '["amd64","arm64"]'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build image
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        platform: ${{ fromJSON(inputs.architectures) }}
+    steps:
+      - name: Install qemu dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qemu-user-static
+
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup environment variables
+        run: |
+          echo "CONTEXT=${CONTEXT}" >> ${GITHUB_ENV}
+          echo "IMAGE=${IMAGE}" >> ${GITHUB_ENV}
+          echo "PLATFORM=${PLATFORM}" >> ${GITHUB_ENV}
+          [ "${PLATFORM}" = "amd64" ] && echo "BUILDAH_ARCH=linux/amd64" >> ${GITHUB_ENV} || true
+          [ "${PLATFORM}" = "arm64" ] && echo "BUILDAH_ARCH=linux/arm64/v8" >> ${GITHUB_ENV} || true
+          echo "DOCKERFILE=${DOCKERFILE}" >> ${GITHUB_ENV}
+          echo "TAG=${TAG}" >> ${GITHUB_ENV}
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          CONTEXT: ${{ inputs.context }}
+          IMAGE: ${{ inputs.image }}
+          DOCKERFILE: ${{ inputs.dockerfile }}
+          TAG: ${{ inputs.tag }}
+
+      - name: Build image with buildah
+        uses: redhat-actions/buildah-build@9dc2ade9b5db229966b5025ae266311e12f349c4 # v2
+        with:
+          image: erhardtconsulting/${{ env.IMAGE }}
+          tags: ${{ env.TAG }}-${{ env.PLATFORM }}
+          platform: ${{ env.BUILDAH_ARCH }}
+          context: ${{ env.CONTEXT }}
+          containerfiles: |
+            ${{ env.DOCKERFILE }}
+
+      - name: Create tar image
+        run: |
+          buildah push erhardtconsulting/${IMAGE}:${TAG}-${PLATFORM} oci-archive:/tmp/${IMAGE}-${TAG}-${PLATFORM}.tar
