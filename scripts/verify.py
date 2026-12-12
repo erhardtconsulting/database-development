@@ -30,6 +30,10 @@ SECRET_ASSIGNMENT = re.compile(
 )
 BEARER_TOKEN = re.compile(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/=-]+")
 URL_CREDENTIAL = re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://[^\s:/@]+:)[^\s@]+(@)")
+DIAGNOSTIC_LINE = re.compile(
+    r"(?i)(error|fatal|fail|exception|unhealthy|timeout|timed out|denied|"
+    r"missing|invalid|traceback|caused by|signal)"
+)
 CHECKS = ("myst", "marp", "pandoc", "postgres")
 
 
@@ -314,6 +318,27 @@ class Verifier:
             raise failure
         self.log(check, "fresh fixture passed diagnostics and assertions; owned resources removed")
 
+    @staticmethod
+    def diagnostic_excerpt(sanitized_log: str) -> str:
+        """Keep both early root causes and the final failure context."""
+        lines = sanitized_log.splitlines()
+        significant = [
+            index for index, line in enumerate(lines) if DIAGNOSTIC_LINE.search(line)
+        ]
+        indices = sorted(
+            set(range(min(8, len(lines))))
+            | set(significant[:24])
+            | set(range(max(0, len(lines) - 20), len(lines)))
+        )
+        excerpt: list[str] = []
+        previous = -2
+        for index in indices:
+            if index > previous + 1:
+                excerpt.append("<... omitted non-diagnostic lines ...>")
+            excerpt.append(lines[index])
+            previous = index
+        return "\n".join(excerpt)
+
     def run_check(self, name: str, function: Callable[[str], None]) -> None:
         self.logs[name] = [f"CHECK_START check={name} revision={self.revision}"]
         started = time.monotonic()
@@ -345,7 +370,7 @@ class Verifier:
         self.results.append(record)
         print(self.sanitize(record), flush=True)
         if result == "FAIL":
-            excerpt = "\n".join(sanitized_log.splitlines()[-16:])
+            excerpt = self.diagnostic_excerpt(sanitized_log)
             print(
                 f"--- {name} sanitized diagnostic excerpt ---\n{excerpt}",
                 file=sys.stderr,

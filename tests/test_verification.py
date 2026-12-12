@@ -86,6 +86,25 @@ class VerificationTestCase(unittest.TestCase):
             self.assertNotIn(str(ROOT), combined)
             self.assertNotIn("\x1b", combined)
 
+    def test_failure_excerpt_keeps_initial_cause(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            stub = self.make_executable(
+                temporary,
+                "jupyter-long-failure",
+                "import sys\n"
+                "print('ERROR initial actionable cause')\n"
+                "[print(f'filler {line}') for line in range(80)]\n"
+                "sys.exit(9)\n",
+            )
+            result = self.run_verifier(
+                temporary / "evidence",
+                "myst",
+                JUPYTER=str(stub),
+            )
+            self.assertNotEqual(0, result.returncode)
+            self.assertIn("ERROR initial actionable cause", result.stderr)
+
     def test_myst_uses_random_port_and_cleans_up_child_processes(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)
