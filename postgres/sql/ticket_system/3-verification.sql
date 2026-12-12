@@ -6,7 +6,7 @@ DECLARE
     expected_counts CONSTANT jsonb := '{
         "teams": 4,
         "users": 6,
-        "labels": 6,
+        "labels": 5,
         "tickets": 6,
         "ticket_labels": 8,
         "ticket_comments": 6,

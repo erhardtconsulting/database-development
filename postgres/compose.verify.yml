@@ -12,9 +12,8 @@ services:
         - CMD-SHELL
         - >-
           pg_isready -U ticket_user -d ticket_system &&
-          psql --no-psqlrc -U ticket_user -d ticket_system --set=ON_ERROR_STOP=1
-          -c 'SELECT CASE WHEN (SELECT count(*) FROM ticket_events) = 10
-          THEN 1 ELSE 1 / 0 END' >/dev/null
+          test "$$(psql --no-psqlrc -U ticket_user -d ticket_system
+          --tuples-only --no-align -c 'SELECT count(*) FROM ticket_events')" = "10"
       interval: 2s
       timeout: 5s
       retries: 60

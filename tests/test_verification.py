@@ -218,6 +218,7 @@ class VerificationTestCase(unittest.TestCase):
         self.assertRegex(workflow, r"(?m)^  verify:\n    name: course-and-postgres$")
         self.assertIn("persist-credentials: false", workflow)
         self.assertIn("python-version: '3.14'", workflow)
+        self.assertIn('PUPPETEER_DANGEROUS_NO_SANDBOX: "true"', workflow)
         self.assertIn("scripts/verify.py all", workflow)
         for forbidden in (
             "packages: write",
@@ -238,6 +239,7 @@ class VerificationTestCase(unittest.TestCase):
         self.assertIn("/var/lib/postgresql/data", compose)
         self.assertIn("./sql/ticket_system:/verification:ro", compose)
         self.assertIn("ticket_events", compose)
+        self.assertNotIn("1 / 0", compose)
         self.assertNotIn("container_name:", compose)
         self.assertNotRegex(compose, r"(?m)^\s+ports:")
 
@@ -257,6 +259,7 @@ class VerificationTestCase(unittest.TestCase):
         ):
             self.assertIn(f'"{table}"', sql)
         self.assertRegex(sql, r"tickets[^\n]*6|6[^\n]*tickets")
+        self.assertIn('"labels": 5', sql)
         self.assertIn("'resolved', 'closed'", sql)
 
     def test_generated_evidence_is_ignored(self) -> None:

@@ -55,4 +55,7 @@ jobs:
         run: python3 -m unittest discover -s tests -v
 
       - name: Verify candidate without publishing
+        env:
+          # The ephemeral read-only runner blocks Chrome's unprivileged sandbox.
+          PUPPETEER_DANGEROUS_NO_SANDBOX: "true"
         run: python3 scripts/verify.py all
