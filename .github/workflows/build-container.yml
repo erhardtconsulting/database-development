@@ -21,6 +21,14 @@ on:
       push:
         default: false
         type: boolean
+      reviewed_sha:
+        default: ''
+        required: false
+        type: string
+      authorize_output:
+        default: ''
+        required: false
+        type: string
       architectures:
         description: "List of architectures as JSON-array"
         type: string
@@ -28,12 +36,14 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   build:
+    if: ${{ !inputs.push || github.run_attempt == 1 }}
     name: Build image
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     strategy:
       matrix:
         platform: ${{ fromJSON(inputs.architectures) }}
@@ -45,6 +55,9 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Setup environment variables
         run: |
@@ -82,60 +95,200 @@ jobs:
           name: ${{ env.IMAGE }}-${{ env.TAG }}-${{ env.PLATFORM }}
           path: /tmp/${{ env.IMAGE }}-${{ env.TAG }}-${{ env.PLATFORM }}.tar
           if-no-files-found: error
-          retention-days: 3
+          retention-days: 7
+          overwrite: false
 
-  push:
-    if: ${{ inputs.push }}
-    name: Push image
+  package:
+    if: ${{ inputs.push && github.run_attempt == 1 }}
+    name: Package release candidate
     runs-on: ubuntu-24.04
     needs: build
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact_digest: ${{ steps.release-candidate.outputs.artifact_digest }}
+      artifact_id: ${{ steps.release-candidate.outputs.artifact_id }}
+      candidate_sha: ${{ steps.release-candidate.outputs.candidate_sha }}
+      image_archive_digest: ${{ steps.release-candidate.outputs.image_archive_digest }}
+      push_tags: ${{ steps.release-candidate.outputs.push_tags }}
     steps:
-      - name: Setup environment variables
-        run: |
-          echo "IMAGE=${IMAGE}" >> ${GITHUB_ENV}
-          echo "TAG=${TAG}" >> ${GITHUB_ENV}
-          echo "DATE=$(date +'%Y-%m-%d')" >> $GITHUB_ENV
+      - name: Download and verify architecture artifacts
         env:
+          ARCHITECTURES: ${{ inputs.architectures }}
+          GH_TOKEN: ${{ github.token }}
           IMAGE: ${{ inputs.image }}
           TAG: ${{ inputs.tag }}
-
-      - name: Download all artifacts
         run: |
-          ARCHS=$(echo '${{ inputs.architectures }}' | jq -r '.[]')
-          mkdir -p /tmp
-          for arch in $ARCHS; do
-            echo "==> Downloading artifact: $arch"
-            gh run --repo github.com/erhardtconsulting/database-development download ${GITHUB_RUN_ID} --name "${IMAGE}-${TAG}-$arch" --dir /tmp
+          set -euo pipefail
+          work_dir="/tmp/ghcr-candidate-${GITHUB_RUN_ID}"
+          mkdir -p "${work_dir}"
+          run_artifacts="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100")"
+          for arch in $(jq -r '.[]' <<<"${ARCHITECTURES}"); do
+            artifact_name="${IMAGE}-${TAG}-${arch}"
+            matching_artifacts="$(jq --arg name "${artifact_name}" '[.artifacts[] | select(.name == $name and (.expired | not))]' <<<"${run_artifacts}")"
+            test "$(jq 'length' <<<"${matching_artifacts}")" = "1"
+            artifact_id="$(jq -r '.[0].id' <<<"${matching_artifacts}")"
+            artifact="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}")"
+            artifact_run_id="$(jq -r '.workflow_run.id' <<<"${artifact}")"
+            artifact_head_sha="$(jq -r '.workflow_run.head_sha' <<<"${artifact}")"
+            artifact_digest="$(jq -r '.digest' <<<"${artifact}")"
+            test "${artifact_run_id}" = "${GITHUB_RUN_ID}"
+            test "${artifact_head_sha}" = "${GITHUB_SHA}"
+            [[ "${artifact_digest}" =~ ^sha256:[0-9a-f]{64}$ ]]
+            artifact_zip="${work_dir}/${artifact_name}.zip"
+            gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${artifact_id}/zip" > "${artifact_zip}"
+            echo "${artifact_digest#sha256:}  ${artifact_zip}" | sha256sum --check --status
+            unzip -q "${artifact_zip}" -d "${work_dir}"
+            test -f "${work_dir}/${artifact_name}.tar"
           done
+          echo "WORK_DIR=${work_dir}" >> "${GITHUB_ENV}"
+
+      - name: Assemble multiarch OCI archive
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: List images
-        run: ls -lh /tmp
-
-      - name: Create multiarch-manifest
+          ARCHITECTURES: ${{ inputs.architectures }}
+          IMAGE: ${{ inputs.image }}
+          TAG: ${{ inputs.tag }}
         run: |
-          ARCHS=$(echo '${{ inputs.architectures }}' | jq -r '.[]')
-          buildah manifest create erhardtconsulting/${IMAGE}:${TAG}
-          for arch in $ARCHS; do
-            echo "==> Adding: $arch"
-            buildah manifest add erhardtconsulting/${IMAGE}:${TAG} oci-archive:/tmp/${IMAGE}-${TAG}-${arch}.tar
+          set -euo pipefail
+          image_reference="localhost/erhardtconsulting/${IMAGE}:${TAG}"
+          release_archive="${WORK_DIR}/${IMAGE}-${TAG}-release.tar"
+          buildah manifest create "${image_reference}"
+          for arch in $(jq -r '.[]' <<<"${ARCHITECTURES}"); do
+            buildah manifest add "${image_reference}" "oci-archive:${WORK_DIR}/${IMAGE}-${TAG}-${arch}.tar"
           done
+          buildah manifest push --all "${image_reference}" "oci-archive:${release_archive}"
+          test -f "${release_archive}"
+          echo "RELEASE_ARCHIVE=${release_archive}" >> "${GITHUB_ENV}"
 
-      - name: Add tags
-        run: |
-          for registry in "ghcr.io"; do
-            buildah tag erhardtconsulting/${IMAGE}:${TAG} ${registry}/erhardtconsulting/${IMAGE}:${TAG}
-          done
-          echo "PUSH_TAGS=${TAG}" >> $GITHUB_ENV
+      - name: Upload release candidate
+        id: upload-release
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ${{ inputs.image }}-${{ inputs.tag }}-release
+          path: ${{ env.RELEASE_ARCHIVE }}
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: false
 
-      - name: Tag image as latest
-        if: ${{ inputs.latest }}
+      - name: Record GHCR release candidate
+        id: release-candidate
+        env:
+          ARTIFACT_ID: ${{ steps.upload-release.outputs.artifact-id }}
+          EXPECTED_UPLOAD_DIGEST: ${{ steps.upload-release.outputs.artifact-digest }}
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ inputs.image }}
+          LATEST: ${{ inputs.latest }}
+          TAG: ${{ inputs.tag }}
         run: |
-          for registry in "ghcr.io"; do
-            buildah tag erhardtconsulting/${IMAGE}:${TAG} ${registry}/erhardtconsulting/${IMAGE}:latest
-          done
-          echo "PUSH_TAGS=${TAG} latest" >> $GITHUB_ENV
+          set -euo pipefail
+          artifact="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${ARTIFACT_ID}")"
+          artifact_id="$(jq -r '.id' <<<"${artifact}")"
+          artifact_name="$(jq -r '.name' <<<"${artifact}")"
+          artifact_expired="$(jq -r '.expired' <<<"${artifact}")"
+          artifact_run_id="$(jq -r '.workflow_run.id' <<<"${artifact}")"
+          artifact_head_sha="$(jq -r '.workflow_run.head_sha' <<<"${artifact}")"
+          artifact_digest="$(jq -r '.digest' <<<"${artifact}")"
+          test "${artifact_id}" = "${ARTIFACT_ID}"
+          test "${artifact_name}" = "${IMAGE}-${TAG}-release"
+          test "${artifact_expired}" = "false"
+          test "${artifact_run_id}" = "${GITHUB_RUN_ID}"
+          test "${artifact_head_sha}" = "${GITHUB_SHA}"
+          test "${artifact_digest}" = "${EXPECTED_UPLOAD_DIGEST}"
+          [[ "${artifact_digest}" =~ ^sha256:[0-9a-f]{64}$ ]]
+          image_archive_digest="$(sha256sum "${RELEASE_ARCHIVE}")"
+          image_archive_digest="sha256:${image_archive_digest%% *}"
+          push_tags="${TAG}"
+          if [[ "${LATEST}" = "true" ]]; then
+            push_tags="${push_tags} latest"
+          fi
+          {
+            echo "artifact_id=${ARTIFACT_ID}"
+            echo "artifact_digest=${artifact_digest}"
+            echo "candidate_sha=${GITHUB_SHA}"
+            echo "image_archive_digest=${image_archive_digest}"
+            echo "push_tags=${push_tags}"
+          } >> "${GITHUB_OUTPUT}"
+          {
+            echo "### GHCR release candidate"
+            echo
+            echo "- Reviewed revision: \`${GITHUB_SHA}\`"
+            echo "- Workflow run: \`${GITHUB_RUN_ID}\`"
+            echo "- Artifact ID: \`${ARTIFACT_ID}\`"
+            echo "- Artifact digest: \`${artifact_digest}\`"
+            echo "- OCI archive digest: \`${image_archive_digest}\`"
+            echo "- Image: \`ghcr.io/erhardtconsulting/${IMAGE}\`"
+            echo "- Tags: \`${push_tags}\`"
+            echo "- Deployment target: \`ghcr-release\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+  push:
+    if: ${{ inputs.push && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'chrootlogin' && inputs.reviewed_sha == github.sha && inputs.authorize_output == 'ghcr-release' }}
+    name: Push approved image
+    runs-on: ubuntu-24.04
+    needs: package
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    environment:
+      name: ghcr-release
+    steps:
+      - name: Verify GHCR release candidate
+        env:
+          AUTHORIZATION_ACTOR: ${{ github.actor }}
+          AUTHORIZED_OUTPUT: ${{ inputs.authorize_output }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          EXPECTED_ARTIFACT_DIGEST: ${{ needs.package.outputs.artifact_digest }}
+          EXPECTED_ARTIFACT_ID: ${{ needs.package.outputs.artifact_id }}
+          EXPECTED_CANDIDATE_SHA: ${{ needs.package.outputs.candidate_sha }}
+          EXPECTED_IMAGE_ARCHIVE_DIGEST: ${{ needs.package.outputs.image_archive_digest }}
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ inputs.image }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          test "${GITHUB_REF}" = "refs/heads/main"
+          test "${AUTHORIZATION_ACTOR}" = "chrootlogin"
+          test "${REVIEWED_SHA}" = "${GITHUB_SHA}"
+          test "${AUTHORIZED_OUTPUT}" = "ghcr-release"
+          test "${EXPECTED_CANDIDATE_SHA}" = "${GITHUB_SHA}"
+          expected_artifact_name="${IMAGE}-${TAG}-release"
+          artifact="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${EXPECTED_ARTIFACT_ID}")"
+          artifact_id="$(jq -r '.id' <<<"${artifact}")"
+          artifact_name="$(jq -r '.name' <<<"${artifact}")"
+          artifact_expired="$(jq -r '.expired' <<<"${artifact}")"
+          artifact_run_id="$(jq -r '.workflow_run.id' <<<"${artifact}")"
+          artifact_head_sha="$(jq -r '.workflow_run.head_sha' <<<"${artifact}")"
+          artifact_digest="$(jq -r '.digest' <<<"${artifact}")"
+          test "${artifact_id}" = "${EXPECTED_ARTIFACT_ID}"
+          test "${artifact_name}" = "${expected_artifact_name}"
+          test "${artifact_expired}" = "false"
+          test "${artifact_run_id}" = "${GITHUB_RUN_ID}"
+          test "${artifact_head_sha}" = "${GITHUB_SHA}"
+          test "${artifact_digest}" = "${EXPECTED_ARTIFACT_DIGEST}"
+          run_artifacts="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100")"
+          matching_artifacts="$(jq --arg name "${expected_artifact_name}" '[.artifacts[] | select(.name == $name and (.expired | not))]' <<<"${run_artifacts}")"
+          test "$(jq 'length' <<<"${matching_artifacts}")" = "1"
+          test "$(jq -r '.[0].id' <<<"${matching_artifacts}")" = "${EXPECTED_ARTIFACT_ID}"
+          test "$(jq -r '.[0].digest' <<<"${matching_artifacts}")" = "${EXPECTED_ARTIFACT_DIGEST}"
+          work_dir="/tmp/ghcr-release-${GITHUB_RUN_ID}"
+          artifact_zip="${work_dir}/${expected_artifact_name}.zip"
+          release_archive="${work_dir}/${IMAGE}-${TAG}-release.tar"
+          mkdir -p "${work_dir}"
+          gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${EXPECTED_ARTIFACT_ID}/zip" > "${artifact_zip}"
+          echo "${EXPECTED_ARTIFACT_DIGEST#sha256:}  ${artifact_zip}" | sha256sum --check --status
+          unzip -q "${artifact_zip}" -d "${work_dir}"
+          test -f "${release_archive}"
+          downloaded_archive_digest="$(sha256sum "${release_archive}")"
+          downloaded_archive_digest="sha256:${downloaded_archive_digest%% *}"
+          test "${downloaded_archive_digest}" = "${EXPECTED_IMAGE_ARCHIVE_DIGEST}"
+          echo "RELEASE_ARCHIVE=${release_archive}" >> "${GITHUB_ENV}"
+          {
+            echo "### Authorized GHCR candidate"
+            echo
+            echo "Deployment is restricted to revision \`${EXPECTED_CANDIDATE_SHA}\`, artifact \`${EXPECTED_ARTIFACT_ID}\`, and OCI archive digest \`${EXPECTED_IMAGE_ARCHIVE_DIGEST}\`."
+          } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Log in to ghcr.io
         uses: redhat-actions/podman-login@4934294ad0449894bcd1e9f191899d7292469603 # v1
@@ -144,9 +297,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      - name: Push image to ghcr.io
-        uses: redhat-actions/push-to-registry@5860fc963bf8f2b3221773a023141612f010c469 # v2
-        with:
-          registry: ghcr.io/erhardtconsulting
-          image: ${{ env.IMAGE }}
-          tags: ${{ env.PUSH_TAGS }}
+      - name: Push approved OCI archive to GHCR
+        env:
+          IMAGE: ${{ inputs.image }}
+          PUSH_TAGS: ${{ needs.package.outputs.push_tags }}
+        run: |
+          set -euo pipefail
+          for tag in ${PUSH_TAGS}; do
+            buildah manifest push --all "oci-archive:${RELEASE_ARCHIVE}" "docker://ghcr.io/erhardtconsulting/${IMAGE}:${tag}"
+          done

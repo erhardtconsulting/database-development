@@ -1,6 +1,16 @@
 name: "PG Ticket-System: Build & Push Container Image"
 
 on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: "Full reviewed main merge SHA to authorize"
+        required: true
+        type: string
+      authorize_output:
+        description: "Type exactly ghcr-release to authorize this GHCR output"
+        required: true
+        type: string
   push:
     branches:
       - main
@@ -11,16 +21,24 @@ on:
 
 permissions:
   contents: read
-  packages: write
+
+concurrency:
+  group: 'ghcr-release'
+  cancel-in-progress: false
 
 jobs:
   get-version:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     outputs:
       postgres: ${{ steps.postgres_version.outputs.POSTGRES_VERSION }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Get Postgres version
         id: postgres_version
@@ -30,7 +48,12 @@ jobs:
   call-build-workflow:
     name: Build & Push
     needs: get-version
-    uses: erhardtconsulting/database-development/.github/workflows/build-container.yml@093f710dbeff7b6d3b825edacf976e55e06953ab # main
+    permissions:
+      actions: read
+      contents: read
+      packages: write
+    # A local reusable workflow comes from the caller's exact reviewed commit.
+    uses: ./.github/workflows/build-container.yml
     with:
       context: "postgres"
       dockerfile: "postgres/ticket_system.Dockerfile"
@@ -38,4 +61,5 @@ jobs:
       tag: ticket-system-${{ needs.get-version.outputs.postgres }}
       latest: false
       push: true
-    secrets: inherit
+      reviewed_sha: ${{ inputs.reviewed_sha || '' }}
+      authorize_output: ${{ inputs.authorize_output || '' }}

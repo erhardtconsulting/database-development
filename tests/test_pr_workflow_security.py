@@ -133,6 +133,13 @@ class PullRequestWorkflowSecurityTest(unittest.TestCase):
             r"uses:.*build-container-validation\.yml@\$\{\{",
         )
 
+    def test_pr_uses_merged_trusted_validation_revision(self) -> None:
+        workflow = read_workflow(PR_WORKFLOW)
+        self.assertIn(
+            "build-container-validation.yml@093f710dbeff7b6d3b825edacf976e55e06953ab # ERHA-154 merged validation",
+            workflow,
+        )
+
     def test_pr_validation_keeps_image_intermediates_local(self) -> None:
         self.assertNotIn("actions/upload-artifact", read_workflow(PR_WORKFLOW))
         validation = read_workflow(VALIDATION_WORKFLOW)
@@ -141,7 +148,7 @@ class PullRequestWorkflowSecurityTest(unittest.TestCase):
 
     def test_publication_is_separate_from_pr_validation(self) -> None:
         publication = read_workflow(PUBLICATION_WORKFLOW)
-        self.assertIn("if: ${{ inputs.push }}", block(publication, "push", 2))
+        self.assertIn("if: ${{ inputs.push &&", block(publication, "push", 2))
         self.assertIn("push: true", read_workflow("build-pg-ticket-system.yml"))
         self.assertNotIn("build-container.yml@", read_workflow(PR_WORKFLOW))
 

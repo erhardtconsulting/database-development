@@ -1,6 +1,16 @@
 name: Deploy artifacts
 
 on:
+  workflow_dispatch:
+    inputs:
+      reviewed_sha:
+        description: "Full reviewed main merge SHA to authorize"
+        required: true
+        type: string
+      authorize_output:
+        description: "Type exactly github-pages to authorize this Pages output"
+        required: true
+        type: string
   push:
     branches:
       - main
@@ -23,25 +33,34 @@ env:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: 'pages'
   cancel-in-progress: false
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
+    if: ${{ github.run_attempt == 1 }}
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      pages: read
+    outputs:
+      artifact_digest: ${{ steps.release-candidate.outputs.artifact_digest }}
+      artifact_id: ${{ steps.release-candidate.outputs.artifact_id }}
+      candidate_sha: ${{ steps.release-candidate.outputs.candidate_sha }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
 
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+        with:
+          enablement: false
 
       - name: Install NodeJS 22.x
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -124,10 +143,103 @@ jobs:
           linuxdir2html --links --protocol "${EXTRAS_URL}" ./extras ./extras/index
 
       - name: Upload artifact
+        id: upload-pages
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
           path: './docs/_build/html'
+          # Duplicate names fail on rerun; approved output cannot be overwritten.
+          retention-days: 7
+
+      - name: Record Pages release candidate
+        id: release-candidate
+        env:
+          ARTIFACT_ID: ${{ steps.upload-pages.outputs.artifact_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          artifact="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${ARTIFACT_ID}")"
+          artifact_id="$(jq -r '.id' <<<"${artifact}")"
+          artifact_name="$(jq -r '.name' <<<"${artifact}")"
+          artifact_expired="$(jq -r '.expired' <<<"${artifact}")"
+          artifact_run_id="$(jq -r '.workflow_run.id' <<<"${artifact}")"
+          artifact_head_sha="$(jq -r '.workflow_run.head_sha' <<<"${artifact}")"
+          artifact_digest="$(jq -r '.digest' <<<"${artifact}")"
+          test "${artifact_id}" = "${ARTIFACT_ID}"
+          test "${artifact_name}" = "github-pages"
+          test "${artifact_expired}" = "false"
+          test "${artifact_run_id}" = "${GITHUB_RUN_ID}"
+          test "${artifact_head_sha}" = "${GITHUB_SHA}"
+          [[ "${artifact_digest}" =~ ^sha256:[0-9a-f]{64}$ ]]
+          {
+            echo "artifact_id=${ARTIFACT_ID}"
+            echo "artifact_digest=${artifact_digest}"
+            echo "candidate_sha=${GITHUB_SHA}"
+          } >> "${GITHUB_OUTPUT}"
+          {
+            echo "### Pages release candidate"
+            echo
+            echo "- Reviewed revision: \`${GITHUB_SHA}\`"
+            echo "- Workflow run: \`${GITHUB_RUN_ID}\`"
+            echo "- Artifact ID: \`${ARTIFACT_ID}\`"
+            echo "- Artifact digest: \`${artifact_digest}\`"
+            echo "- Deployment target: \`github-pages\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+  deploy:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.actor == 'chrootlogin' && inputs.reviewed_sha == github.sha && inputs.authorize_output == 'github-pages' }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      pages: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Verify Pages release candidate
+        env:
+          AUTHORIZATION_ACTOR: ${{ github.actor }}
+          AUTHORIZED_OUTPUT: ${{ inputs.authorize_output }}
+          REVIEWED_SHA: ${{ inputs.reviewed_sha }}
+          EXPECTED_ARTIFACT_DIGEST: ${{ needs.build.outputs.artifact_digest }}
+          EXPECTED_ARTIFACT_ID: ${{ needs.build.outputs.artifact_id }}
+          EXPECTED_CANDIDATE_SHA: ${{ needs.build.outputs.candidate_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "${GITHUB_REF}" = "refs/heads/main"
+          test "${AUTHORIZATION_ACTOR}" = "chrootlogin"
+          test "${REVIEWED_SHA}" = "${GITHUB_SHA}"
+          test "${AUTHORIZED_OUTPUT}" = "github-pages"
+          test "${EXPECTED_CANDIDATE_SHA}" = "${GITHUB_SHA}"
+          artifact="$(gh api "repos/${GITHUB_REPOSITORY}/actions/artifacts/${EXPECTED_ARTIFACT_ID}")"
+          artifact_id="$(jq -r '.id' <<<"${artifact}")"
+          artifact_name="$(jq -r '.name' <<<"${artifact}")"
+          artifact_expired="$(jq -r '.expired' <<<"${artifact}")"
+          artifact_run_id="$(jq -r '.workflow_run.id' <<<"${artifact}")"
+          artifact_head_sha="$(jq -r '.workflow_run.head_sha' <<<"${artifact}")"
+          artifact_digest="$(jq -r '.digest' <<<"${artifact}")"
+          test "${artifact_id}" = "${EXPECTED_ARTIFACT_ID}"
+          test "${artifact_name}" = "github-pages"
+          test "${artifact_expired}" = "false"
+          test "${artifact_run_id}" = "${GITHUB_RUN_ID}"
+          test "${artifact_head_sha}" = "${GITHUB_SHA}"
+          test "${artifact_digest}" = "${EXPECTED_ARTIFACT_DIGEST}"
+          run_artifacts="$(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/artifacts?per_page=100")"
+          matching_artifacts="$(jq '[.artifacts[] | select(.name == "github-pages" and (.expired | not))]' <<<"${run_artifacts}")"
+          test "$(jq 'length' <<<"${matching_artifacts}")" = "1"
+          test "$(jq -r '.[0].id' <<<"${matching_artifacts}")" = "${EXPECTED_ARTIFACT_ID}"
+          test "$(jq -r '.[0].digest' <<<"${matching_artifacts}")" = "${EXPECTED_ARTIFACT_DIGEST}"
+          {
+            echo "### Authorized Pages candidate"
+            echo
+            echo "Deployment is restricted to revision \`${EXPECTED_CANDIDATE_SHA}\`, artifact \`${EXPECTED_ARTIFACT_ID}\` with digest \`${EXPECTED_ARTIFACT_DIGEST}\`."
+          } >> "${GITHUB_STEP_SUMMARY}"
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+        with:
+          artifact_name: github-pages
