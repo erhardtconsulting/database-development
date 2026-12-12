@@ -33,7 +33,7 @@ project:
   license: CC-BY-SA-4.0
   open_access: true
 site:
-  template: book-theme
+  template: https://github.com/jupyter-book/myst-theme/releases/download/myst-to-react%401.4.1/book-theme.zip
   nav:
     - title: Präsentationen
       url: https://database-development.erhardt.consulting/extras/#/slides
