@@ -133,6 +133,13 @@ class PullRequestWorkflowSecurityTest(unittest.TestCase):
             r"uses:.*build-container-validation\.yml@\$\{\{",
         )
 
+    def test_pr_uses_merged_trusted_validation_revision(self) -> None:
+        workflow = read_workflow(PR_WORKFLOW)
+        self.assertIn(
+            "build-container-validation.yml@093f710dbeff7b6d3b825edacf976e55e06953ab # ERHA-154 merged validation",
+            workflow,
+        )
+
     def test_pr_validation_keeps_image_intermediates_local(self) -> None:
         self.assertNotIn("actions/upload-artifact", read_workflow(PR_WORKFLOW))
         validation = read_workflow(VALIDATION_WORKFLOW)
