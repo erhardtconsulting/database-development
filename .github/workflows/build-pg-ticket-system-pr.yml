@@ -41,7 +41,7 @@ jobs:
     needs: get-version
     permissions:
       contents: read
-    uses: erhardtconsulting/database-development/.github/workflows/build-container-validation.yml@c03c4df8368e5ca605550f55f49fc0fa73d0e4e3 # ERHA-154 validation
+    uses: erhardtconsulting/database-development/.github/workflows/build-container-validation.yml@4fba6415d1a14a35f0fc733fd7adf4eca422a568 # main validation
     with:
       context: "postgres"
       dockerfile: "postgres/ticket_system.Dockerfile"

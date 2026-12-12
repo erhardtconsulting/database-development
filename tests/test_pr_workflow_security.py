@@ -126,6 +126,7 @@ class PullRequestWorkflowSecurityTest(unittest.TestCase):
         )
         self.assertRegex(workflow, reference)
         self.assertNotIn("build-container-validation.yml@main", workflow)
+        self.assertNotIn("build-container-validation.yml@c03c4df8368e5ca605550f55f49fc0fa73d0e4e3", workflow)
         self.assertNotIn("build-container.yml@", workflow)
         self.assertNotIn("push: true", workflow)
         self.assertNotRegex(
