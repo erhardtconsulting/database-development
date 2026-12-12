@@ -198,6 +198,7 @@ class VerificationTestCase(unittest.TestCase):
         self.assertRegex(workflow, r"(?m)^permissions:\n  contents: read$")
         self.assertRegex(workflow, r"(?m)^  verify:\n    name: course-and-postgres$")
         self.assertIn("persist-credentials: false", workflow)
+        self.assertIn("python-version: '3.14'", workflow)
         self.assertIn("scripts/verify.py all", workflow)
         for forbidden in (
             "packages: write",

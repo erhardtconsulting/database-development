@@ -99,7 +99,7 @@ Das Container-Image wird über GitHub Actions als `ghcr.io/erhardtconsulting/dat
 
 ## Kurs und Datenbank ohne Veröffentlichung verifizieren
 
-Die Verifikation verwendet ausschliesslich öffentliche Eingaben aus diesem Checkout. Sie benötigt weder das Lehrer-Repository noch Veröffentlichungs-Zugangsdaten. Voraussetzungen sind Python 3.15, Poetry 2.3.4, Node.js 22, Chrome oder Chromium, Poppler (`pdftotext`) sowie Docker mit Compose v2.24 oder neuer.
+Die Verifikation verwendet ausschliesslich öffentliche Eingaben aus diesem Checkout. Sie benötigt weder das Lehrer-Repository noch Veröffentlichungs-Zugangsdaten. Voraussetzungen sind Python 3.14, Poetry 2.3.4, Node.js 22, Chrome oder Chromium, Poppler (`pdftotext`) sowie Docker mit Compose v2.24 oder neuer.
 
 ```bash
 npm ci
