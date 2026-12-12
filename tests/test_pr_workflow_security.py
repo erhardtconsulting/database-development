@@ -141,7 +141,7 @@ class PullRequestWorkflowSecurityTest(unittest.TestCase):
 
     def test_publication_is_separate_from_pr_validation(self) -> None:
         publication = read_workflow(PUBLICATION_WORKFLOW)
-        self.assertIn("if: ${{ inputs.push }}", block(publication, "push", 2))
+        self.assertIn("if: ${{ inputs.push &&", block(publication, "push", 2))
         self.assertIn("push: true", read_workflow("build-pg-ticket-system.yml"))
         self.assertNotIn("build-container.yml@", read_workflow(PR_WORKFLOW))
 

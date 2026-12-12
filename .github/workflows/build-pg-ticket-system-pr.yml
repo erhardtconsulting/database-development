@@ -6,11 +6,14 @@ on:
       - main
     paths:
       - 'postgres/**'
+      - '.github/RELEASE.md'
       - '.github/workflows/build-container-validation.yml'
+      - '.github/workflows/deploy-artifacts.yml'
       - '.github/workflows/build-container.yml'
       - '.github/workflows/build-pg-ticket-system-pr.yml'
       - '.github/workflows/build-pg-ticket-system.yml'
       - 'tests/test_pr_workflow_security.py'
+      - 'tests/test_release_workflow_security.py'
 
 permissions:
   contents: read
@@ -28,8 +31,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check pull-request workflow security
-        run: python3 -m unittest -v tests/test_pr_workflow_security.py
+      - name: Check pull-request and release workflow security
+        run: python3 -m unittest -v tests/test_pr_workflow_security.py tests/test_release_workflow_security.py
 
       - name: Get Postgres version
         id: postgres_version
