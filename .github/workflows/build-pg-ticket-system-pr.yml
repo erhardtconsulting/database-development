@@ -9,19 +9,26 @@ on:
       - '.github/workflows/build-container.yml'
       - '.github/workflows/build-pg-ticket-system-pr.yml'
       - '.github/workflows/build-pg-ticket-system.yml'
+      - 'tests/test_pr_workflow_security.py'
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   get-version:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     outputs:
       postgres: ${{ steps.postgres_version.outputs.POSTGRES_VERSION }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Check pull-request workflow security
+        run: python3 -m unittest -v tests/test_pr_workflow_security.py
 
       - name: Get Postgres version
         id: postgres_version
@@ -31,7 +38,9 @@ jobs:
   call-build-workflow:
     name: Build
     needs: get-version
-    uses: erhardtconsulting/database-development/.github/workflows/build-container.yml@90f48fff36ed7d5c6777251eab0c3b760903d160 # main
+    permissions:
+      contents: read
+    uses: erhardtconsulting/database-development/.github/workflows/build-container.yml@13a8e9805b3e8d237d029619a84bcc3e6b37ef55 # ERHA-154 validation
     with:
       context: "postgres"
       dockerfile: "postgres/ticket_system.Dockerfile"
@@ -39,4 +48,3 @@ jobs:
       tag: ticket-system-${{ needs.get-version.outputs.postgres }}
       latest: false
       push: false
-    secrets: inherit
