@@ -28,12 +28,13 @@ on:
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
   build:
     name: Build image
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
     strategy:
       matrix:
         platform: ${{ fromJSON(inputs.architectures) }}
@@ -45,6 +46,8 @@ jobs:
 
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup environment variables
         run: |
@@ -77,6 +80,7 @@ jobs:
           buildah push erhardtconsulting/${IMAGE}:${TAG}-${PLATFORM} oci-archive:/tmp/${IMAGE}-${TAG}-${PLATFORM}.tar
 
       - name: Upload container
+        if: ${{ inputs.push }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ env.IMAGE }}-${{ env.TAG }}-${{ env.PLATFORM }}
@@ -89,6 +93,9 @@ jobs:
     name: Push image
     runs-on: ubuntu-24.04
     needs: build
+    permissions:
+      actions: read
+      packages: write
     steps:
       - name: Setup environment variables
         run: |
