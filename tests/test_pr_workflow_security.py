@@ -10,7 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOWS = ROOT / ".github" / "workflows"
 PR_WORKFLOW = "build-pg-ticket-system-pr.yml"
-REUSABLE_WORKFLOW = "build-container.yml"
+VALIDATION_WORKFLOW = "build-container-validation.yml"
+PUBLICATION_WORKFLOW = "build-container.yml"
 
 
 def read_workflow(name: str) -> str:
@@ -59,6 +60,11 @@ def permissions(name: str, job: str | None = None) -> dict[str, str]:
     return direct_mapping(block(workflow, job, 2), "permissions", 4)
 
 
+def job_names(name: str) -> set[str]:
+    jobs = block(read_workflow(name), "jobs", 0)
+    return set(re.findall(r"(?m)^  ([a-zA-Z0-9_-]+):$", jobs))
+
+
 def step_containing(workflow: str, marker: str) -> str:
     lines = workflow.splitlines()
     for index, line in enumerate(lines):
@@ -87,13 +93,17 @@ class PullRequestWorkflowSecurityTest(unittest.TestCase):
         self.assertEqual(expected, permissions(PR_WORKFLOW, "get-version"))
         self.assertEqual(expected, permissions(PR_WORKFLOW, "call-build-workflow"))
 
-    def test_reusable_validation_and_publication_permissions_are_separate(self) -> None:
-        self.assertEqual({"contents": "read"}, permissions(REUSABLE_WORKFLOW))
-        self.assertEqual({"contents": "read"}, permissions(REUSABLE_WORKFLOW, "build"))
+    def test_validation_workflow_has_only_a_read_only_build_job(self) -> None:
+        self.assertEqual({"contents": "read"}, permissions(VALIDATION_WORKFLOW))
+        self.assertEqual({"build"}, job_names(VALIDATION_WORKFLOW))
         self.assertEqual(
-            {"actions": "read", "packages": "write"},
-            permissions(REUSABLE_WORKFLOW, "push"),
+            {"contents": "read"},
+            permissions(VALIDATION_WORKFLOW, "build"),
         )
+        workflow = read_workflow(VALIDATION_WORKFLOW)
+        for write_permission in ("packages: write", "pages: write", "id-token: write"):
+            self.assertNotIn(write_permission, workflow)
+        self.assertNotIn("${{ secrets.", workflow)
 
     def test_pr_validation_has_no_inherited_or_explicit_secrets(self) -> None:
         workflow = read_workflow(PR_WORKFLOW)
@@ -108,40 +118,43 @@ class PullRequestWorkflowSecurityTest(unittest.TestCase):
                 path.name,
             )
 
-    def test_pr_uses_immutable_reusable_definition_without_publication(self) -> None:
+    def test_pr_uses_immutable_validation_definition_without_publication(self) -> None:
         workflow = read_workflow(PR_WORKFLOW)
         reference = (
             r"uses: erhardtconsulting/database-development/\.github/workflows/"
-            r"build-container\.yml@([0-9a-f]{40})(?:\s+#.*)?"
+            r"build-container-validation\.yml@([0-9a-f]{40})(?:\s+#.*)?"
         )
         self.assertRegex(workflow, reference)
-        self.assertNotIn("build-container.yml@main", workflow)
-        self.assertIn("push: false", workflow)
-        self.assertNotRegex(workflow, r"uses:.*build-container\.yml@\$\{\{")
+        self.assertNotIn("build-container-validation.yml@main", workflow)
+        self.assertNotIn("build-container.yml@", workflow)
+        self.assertNotIn("push: true", workflow)
+        self.assertNotRegex(
+            workflow,
+            r"uses:.*build-container-validation\.yml@\$\{\{",
+        )
 
     def test_pr_validation_keeps_image_intermediates_local(self) -> None:
         self.assertNotIn("actions/upload-artifact", read_workflow(PR_WORKFLOW))
-        upload_step = step_containing(
-            read_workflow(REUSABLE_WORKFLOW),
-            "actions/upload-artifact",
-        )
-        self.assertIn("if: ${{ inputs.push }}", upload_step)
+        validation = read_workflow(VALIDATION_WORKFLOW)
+        self.assertNotIn("actions/upload-artifact", validation)
+        self.assertIn("oci-archive:/tmp/", validation)
 
-    def test_publication_remains_bound_to_the_explicit_push_input(self) -> None:
-        reusable = read_workflow(REUSABLE_WORKFLOW)
-        self.assertIn("if: ${{ inputs.push }}", block(reusable, "push", 2))
+    def test_publication_is_separate_from_pr_validation(self) -> None:
+        publication = read_workflow(PUBLICATION_WORKFLOW)
+        self.assertIn("if: ${{ inputs.push }}", block(publication, "push", 2))
         self.assertIn("push: true", read_workflow("build-pg-ticket-system.yml"))
-        self.assertIn("push: false", read_workflow(PR_WORKFLOW))
+        self.assertNotIn("build-container.yml@", read_workflow(PR_WORKFLOW))
 
-    def test_pr_and_reusable_checkouts_do_not_persist_credentials(self) -> None:
-        for name in (PR_WORKFLOW, REUSABLE_WORKFLOW):
+    def test_pr_and_validation_checkouts_do_not_persist_credentials(self) -> None:
+        for name in (PR_WORKFLOW, VALIDATION_WORKFLOW):
             with self.subTest(workflow=name):
                 checkout = step_containing(read_workflow(name), "actions/checkout@")
                 self.assertIn("persist-credentials: false", checkout)
 
-    def test_pr_trigger_covers_both_workflow_update_paths_and_checks(self) -> None:
+    def test_pr_trigger_covers_workflow_update_paths_and_checks(self) -> None:
         workflow = read_workflow(PR_WORKFLOW)
         for path in (
+            ".github/workflows/build-container-validation.yml",
             ".github/workflows/build-container.yml",
             ".github/workflows/build-pg-ticket-system-pr.yml",
             ".github/workflows/build-pg-ticket-system.yml",
@@ -152,7 +165,7 @@ class PullRequestWorkflowSecurityTest(unittest.TestCase):
 
     def test_disposable_workflow_mutations_fail_closed(self) -> None:
         immutable_reference = re.search(
-            r"build-container\.yml@[0-9a-f]{40}",
+            r"build-container-validation\.yml@[0-9a-f]{40}",
             read_workflow(PR_WORKFLOW),
         )
         self.assertIsNotNone(immutable_reference)
@@ -160,29 +173,31 @@ class PullRequestWorkflowSecurityTest(unittest.TestCase):
             (
                 "inherited secrets",
                 PR_WORKFLOW,
-                "      push: false\n",
-                "      push: false\n    secrets: inherit\n",
+                "    with:\n      context: \"postgres\"",
+                "    secrets: inherit\n    with:\n      context: \"postgres\"",
                 "test_pr_validation_has_no_inherited_or_explicit_secrets",
             ),
             (
                 "mutable reusable reference",
                 PR_WORKFLOW,
                 immutable_reference.group(0),
-                "build-container.yml@main",
-                "test_pr_uses_immutable_reusable_definition_without_publication",
+                "build-container-validation.yml@main",
+                "test_pr_uses_immutable_validation_definition_without_publication",
             ),
             (
                 "elevated validation permissions",
-                REUSABLE_WORKFLOW,
+                VALIDATION_WORKFLOW,
                 "    permissions:\n      contents: read\n    strategy:",
                 "    permissions:\n      contents: read\n      packages: write\n    strategy:",
-                "test_reusable_validation_and_publication_permissions_are_separate",
+                "test_validation_workflow_has_only_a_read_only_build_job",
             ),
             (
                 "validation artifact upload",
-                REUSABLE_WORKFLOW,
-                "      - name: Upload container\n        if: ${{ inputs.push }}\n",
-                "      - name: Upload container\n",
+                VALIDATION_WORKFLOW,
+                "      - name: Create tar image\n",
+                "      - name: Upload container\n"
+                "        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02\n\n"
+                "      - name: Create tar image\n",
                 "test_pr_validation_keeps_image_intermediates_local",
             ),
             (
@@ -207,9 +222,7 @@ class PullRequestWorkflowSecurityTest(unittest.TestCase):
         global WORKFLOWS
         original_workflows = WORKFLOWS
         with tempfile.TemporaryDirectory() as temporary_directory:
-            fixture_workflows = (
-                Path(temporary_directory) / ".github" / "workflows"
-            )
+            fixture_workflows = Path(temporary_directory) / ".github" / "workflows"
             fixture_workflows.mkdir(parents=True)
             for source in original_workflows.glob("*.y*ml"):
                 shutil.copy2(source, fixture_workflows / source.name)
