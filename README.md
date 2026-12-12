@@ -97,6 +97,31 @@ Verbindungsdaten:
 
 Das Container-Image wird über GitHub Actions als `ghcr.io/erhardtconsulting/database-development:ticket-system-17.9` gebaut.
 
+## Kurs und Datenbank ohne Veröffentlichung verifizieren
+
+Die Verifikation verwendet ausschliesslich öffentliche Eingaben aus diesem Checkout. Sie benötigt weder das Lehrer-Repository noch Veröffentlichungs-Zugangsdaten. Voraussetzungen sind Python 3.15, Poetry 2.3.4, Node.js 22, Chrome oder Chromium, Poppler (`pdftotext`) sowie Docker mit Compose v2.24 oder neuer.
+
+```bash
+npm ci
+poetry install --no-interaction --sync
+python3 -m unittest discover -s tests -v
+python3 scripts/verify.py all
+```
+
+Ein Chrome ausserhalb von `PATH` kann mit `CHROME_PATH=/pfad/zum/browser` angegeben werden. Einzelne Prüfungen laufen mit `python3 scripts/verify.py myst`, `marp`, `pandoc` oder `postgres`.
+
+Der Ablauf prüft die MyST-Seite, alle Marp-PDFs, eine Übung mit Pandoc/Eisvogel und das Ticket-System. PostgreSQL startet dabei mit einem eigenen Compose-Projekt, flüchtigem Datenverzeichnis und ohne Host-Port immer aus dem frischen synthetischen Fixture. Danach laufen die diagnostischen Abfragen und Assertions unter anderem für sechs Tickets. Das Compose-Projekt wird auch nach einem Fehler aufgeräumt.
+
+Jede Prüfung meldet Name, vollständige Kandidatenrevision, Ergebnis und Exit-Code. Fehlerdiagnosen werden bereinigt. Die Nachweise liegen nur lokal unter `.verification/<revision>/`; Build-Ausgaben liegen unter `docs/_build/` und `slides/_build/`. Diese Pfade sind von Git ausgeschlossen.
+
+Der read-only GitHub-Check heisst **Verify course / course-and-postgres**. Für eine spätere Administrator-Kontrolle sind insbesondere diese Befunde reproduzierbar:
+
+```bash
+git rev-parse HEAD
+python3 -m unittest discover -s tests -v
+python3 scripts/verify.py postgres
+```
+
 ## Lizenz
 
 Dieses Werk steht unter der Creative Commons Attribution-ShareAlike 4.0 International License (CC-BY-SA 4.0).
