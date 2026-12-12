@@ -9,6 +9,8 @@ import os
 import re
 import shlex
 import shutil
+import signal
+import socket
 import subprocess
 import sys
 import time
@@ -29,6 +31,13 @@ SECRET_ASSIGNMENT = re.compile(
 BEARER_TOKEN = re.compile(r"(?i)\b(Bearer\s+)[A-Za-z0-9._~+/=-]+")
 URL_CREDENTIAL = re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://[^\s:/@]+:)[^\s@]+(@)")
 CHECKS = ("myst", "marp", "pandoc", "postgres")
+
+
+def available_port() -> int:
+    """Allocate an ephemeral local port for a single build server."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
+        listener.bind(("127.0.0.1", 0))
+        return int(listener.getsockname()[1])
 
 
 class CheckFailure(Exception):
@@ -64,6 +73,17 @@ class Verifier:
     def log(self, check: str, message: str) -> None:
         self.logs[check].append(message)
 
+    @staticmethod
+    def terminate_process_group(process: subprocess.Popen[str]) -> None:
+        """Ensure a completed or timed-out build leaves no child server behind."""
+        if os.name == "posix":
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        elif process.poll() is None:
+            process.kill()
+
     def command(
         self,
         check: str,
@@ -76,35 +96,36 @@ class Verifier:
     ) -> str:
         printable = shlex.join(str(argument) for argument in arguments)
         self.log(check, f"$ {printable}")
+        process: subprocess.Popen[str] | None = None
         try:
-            completed = subprocess.run(
+            process = subprocess.Popen(
                 [str(argument) for argument in arguments],
                 cwd=cwd,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.STDOUT,
                 text=True,
                 errors="replace",
-                timeout=timeout,
-                check=False,
+                start_new_session=os.name == "posix",
             )
-            output = completed.stdout or ""
-            exit_code = completed.returncode
+            try:
+                output, _ = process.communicate(timeout=timeout)
+                output = output or ""
+                exit_code = process.returncode
+            except subprocess.TimeoutExpired as error:
+                self.terminate_process_group(process)
+                partial, _ = process.communicate()
+                partial = partial or ""
+                output = f"{partial}\ncommand timed out after {error.timeout} seconds"
+                exit_code = 124
         except FileNotFoundError as error:
             output = f"prerequisite unavailable: {error.strerror}: {arguments[0]}"
             exit_code = 127
         except PermissionError as error:
             output = f"prerequisite unavailable: {error.strerror}: {arguments[0]}"
             exit_code = 126
-        except subprocess.TimeoutExpired as error:
-            output = f"command timed out after {error.timeout} seconds"
-            if error.stdout:
-                partial = (
-                    error.stdout.decode(errors="replace")
-                    if isinstance(error.stdout, bytes)
-                    else error.stdout
-                )
-                output = f"{partial}\n{output}"
-            exit_code = 124
+        finally:
+            if process is not None:
+                self.terminate_process_group(process)
 
         if show_output:
             self.log(check, output.rstrip())
@@ -139,7 +160,11 @@ class Verifier:
         if not jupyter:
             local = ROOT / ".venv" / "bin" / "jupyter"
             jupyter = str(local) if local.is_file() else "jupyter"
-        self.command(check, [jupyter, "book", "build", "--html", "--ci"], cwd=ROOT / "docs")
+        self.command(
+            check,
+            [jupyter, "book", "build", "--html", "--ci", "--port", str(available_port())],
+            cwd=ROOT / "docs",
+        )
 
         landing = output / "index.html"
         case_study = output / "ticket-case-study" / "index.html"

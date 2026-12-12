@@ -86,6 +86,51 @@ class VerificationTestCase(unittest.TestCase):
             self.assertNotIn(str(ROOT), combined)
             self.assertNotIn("\x1b", combined)
 
+    def test_myst_uses_random_port_and_cleans_up_child_processes(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            temporary = Path(temporary_directory)
+            record = temporary / "jupyter-record.json"
+            stub = self.make_executable(
+                temporary,
+                "jupyter-child",
+                "import json\n"
+                "import os\n"
+                "import subprocess\n"
+                "import sys\n"
+                "child = subprocess.Popen(\n"
+                "    [sys.executable, '-c', 'import time; time.sleep(60)'],\n"
+                "    stdout=subprocess.DEVNULL,\n"
+                "    stderr=subprocess.DEVNULL,\n"
+                ")\n"
+                "with open(os.environ['FAKE_JUPYTER_RECORD'], 'w', encoding='utf-8') as stream:\n"
+                "    json.dump({'args': sys.argv[1:], 'child': child.pid}, stream)\n"
+                "sys.exit(0)\n",
+            )
+            child = None
+            try:
+                result = self.run_verifier(
+                    temporary / "evidence",
+                    "myst",
+                    JUPYTER=str(stub),
+                    FAKE_JUPYTER_RECORD=str(record),
+                )
+                self.assertNotEqual(0, result.returncode)
+                recorded = json.loads(record.read_text(encoding="utf-8"))
+                child = recorded["child"]
+                arguments = recorded["args"]
+                self.assertIn("--port", arguments)
+                port = int(arguments[arguments.index("--port") + 1])
+                self.assertGreater(port, 0)
+                self.assertNotEqual(3100, port)
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(child, 0)
+            finally:
+                if child is not None:
+                    try:
+                        os.kill(child, 9)
+                    except ProcessLookupError:
+                        pass
+
     def test_successful_marp_command_without_every_pdf_fails(self) -> None:
         with tempfile.TemporaryDirectory() as temporary_directory:
             temporary = Path(temporary_directory)
