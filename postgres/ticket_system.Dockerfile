@@ -1,4 +1,4 @@
-FROM docker.io/library/postgres:17.9@sha256:2a0d0fe14825b0939f78a8cad5cd4e6aa68bf94d0e5dd96e24b6d23af4315545
+FROM docker.io/library/postgres:19.0@sha256:f8f9045d6c44914ba11f543c384de341695e210d2af440c6b82a409de20a80c6
 
 ENV POSTGRES_DB=ticket_system
 ENV POSTGRES_USER=ticket_user
