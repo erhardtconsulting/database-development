@@ -30,7 +30,7 @@ jobs:
   call-build-workflow:
     name: Build & Push
     needs: get-version
-    uses: erhardtconsulting/database-development/.github/workflows/build-container.yml@b77435d5da7b238dd485ca37b3312fbf23b418d0 # main
+    uses: erhardtconsulting/database-development/.github/workflows/build-container.yml@ac63e806f3eb63779fa2723f6b1a817a63b561e6 # main
     with:
       context: "postgres"
       dockerfile: "postgres/ticket_system.Dockerfile"
